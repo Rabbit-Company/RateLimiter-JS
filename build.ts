@@ -11,7 +11,7 @@ logger.info("Start bulding module...");
 let moduleBuild = await Bun.build({
 	entrypoints: ["./src/index.ts"],
 	outdir: "./module",
-	target: "node",
+	target: "browser",
 	format: "esm",
 	plugins: [dts({ output: { noBanner: true } })],
 });

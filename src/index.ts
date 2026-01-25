@@ -226,7 +226,7 @@ export class RateLimiter {
 		let entry = this.store.get(key) || {
 			tokens: this.config.max!,
 			lastRefill: now,
-			resetTime: now + this.config.window!,
+			resetTime: now,
 		};
 
 		// Calculate how many tokens to add since last refill
@@ -239,6 +239,18 @@ export class RateLimiter {
 		}
 
 		entry.tokens! -= 1;
+
+		// Calculate reset time: when will the next token be available?
+		// If bucket is full (tokens >= max - 1 after consuming one), reset is now
+		// Otherwise, reset is when the next refill interval completes
+		if (entry.tokens! >= this.config.max! - 1) {
+			entry.resetTime = now;
+		} else {
+			// Time until next token = time since last refill subtracted from refill interval
+			const timeSinceLastRefill = now - entry.lastRefill!;
+			const timeUntilNextToken = this.config.refillInterval! - timeSinceLastRefill;
+			entry.resetTime = now + timeUntilNextToken;
+		}
 
 		this.store.set(key, entry);
 		return {
@@ -370,7 +382,6 @@ export class RateLimiter {
 		const entry = this.store.get(key);
 
 		const now = Date.now();
-		const currentEntry = entry || this.createNewEntry(now);
 
 		// For sliding window, we need to clean up old buckets first
 		if (this.config.algorithm === Algorithm.SLIDING_WINDOW && entry?.buckets) {
@@ -393,8 +404,37 @@ export class RateLimiter {
 			if (entry.buckets.size > 0) {
 				entry.resetTime = Math.min(...entry.buckets.keys()) + this.config.window!;
 			}
+
+			return this.createRateLimitResult(entry);
 		}
 
+		// For token bucket, recalculate tokens and reset time
+		if (this.config.algorithm === Algorithm.TOKEN_BUCKET && entry) {
+			const timePassed = now - entry.lastRefill!;
+			const tokensToAdd = Math.floor(timePassed / this.config.refillInterval!) * this.config.refillRate!;
+			const currentTokens = Math.min(entry.tokens! + tokensToAdd, this.config.max!);
+
+			// Calculate reset time (without modifying stored entry)
+			let resetTime: number;
+			if (currentTokens >= this.config.max!) {
+				resetTime = now;
+			} else {
+				const timeSinceLastRefill = timePassed % this.config.refillInterval!;
+				const timeUntilNextToken = this.config.refillInterval! - timeSinceLastRefill;
+				resetTime = now + timeUntilNextToken;
+			}
+
+			return {
+				limited: currentTokens <= 0,
+				remaining: Math.max(Math.floor(currentTokens), 0),
+				reset: resetTime,
+				current: this.config.max! - currentTokens,
+				limit: this.config.max!,
+				window: this.config.window!,
+			};
+		}
+
+		const currentEntry = entry || this.createNewEntry(now);
 		return this.createRateLimitResult(currentEntry);
 	}
 }
