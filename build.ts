@@ -1,4 +1,3 @@
-import dts from "bun-plugin-dts";
 import fs from "fs/promises";
 import { Logger } from "@rabbit-company/logger";
 
@@ -13,12 +12,11 @@ let moduleBuild = await Bun.build({
 	outdir: "./module",
 	target: "browser",
 	format: "esm",
-	plugins: [dts({ output: { noBanner: true } })],
+	naming: "rate-limiter.[ext]",
+	dts: true,
 });
 
 if (moduleBuild.success) {
-	await fs.rename("./module/index.js", "./module/rate-limiter.js");
-	await fs.rename("./module/index.d.ts", "./module/rate-limiter.d.ts");
 	await fs.cp("./module/rate-limiter.js", "./examples/website/rate-limiter.js");
 	logger.info("Bulding module complete");
 } else {

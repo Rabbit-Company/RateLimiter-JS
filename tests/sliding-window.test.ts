@@ -264,4 +264,28 @@ describe("Sliding Window Algorithm", () => {
 			expect(result2.current).toBe(1);
 		});
 	});
+
+	describe("cleanup", () => {
+		test("should keep requests that are still inside the window", async () => {
+			const limiter = new RateLimiter({ algorithm: Algorithm.SLIDING_WINDOW, max: 5, window: 600, precision: 20, cleanupInterval: 50 });
+			limiter.check("/api", "user1");
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			for (let i = 0; i < 5; i++) limiter.check("/api", "user1");
+
+			// The first request has left the window, the five newer ones have not
+			await new Promise((resolve) => setTimeout(resolve, 350));
+			expect(limiter.check("/api", "user1").limited).toBe(true);
+			limiter.clear();
+		});
+
+		test("should remove entries when every request has left the window", async () => {
+			const limiter = new RateLimiter({ algorithm: Algorithm.SLIDING_WINDOW, max: 5, window: 100, precision: 10, cleanupInterval: 25 });
+			limiter.check("/api", "user1");
+			expect(limiter.getSize()).toBe(1);
+
+			await new Promise((resolve) => setTimeout(resolve, 250));
+			expect(limiter.getSize()).toBe(0);
+			limiter.clear();
+		});
+	});
 });

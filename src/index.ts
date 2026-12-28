@@ -100,15 +100,40 @@ export class RateLimiter {
 	}
 
 	/**
-	 * Removes expired entries from the store based on their resetTime.
+	 * Removes entries that no longer affect any limit from the store.
 	 * @private
 	 */
 	private cleanupExpiredEntries(): void {
 		const now = Date.now();
 		for (const [key, entry] of this.store.entries()) {
-			if (entry.resetTime <= now) {
+			if (this.isExpired(entry, now)) {
 				this.store.delete(key);
 			}
+		}
+	}
+
+	/**
+	 * Checks whether an entry can be removed without giving the caller a fresh limit.
+	 * The resetTime only answers this for fixed windows: for sliding windows it is when the oldest request expires,
+	 * and for token buckets when the next token arrives.
+	 * @private
+	 */
+	private isExpired(entry: Entry, now: number): boolean {
+		switch (this.config.algorithm) {
+			case Algorithm.SLIDING_WINDOW: {
+				// Every request must have left the window, the newest one included
+				let newest = -Infinity;
+				for (const timestamp of entry.buckets!.keys()) newest = Math.max(newest, timestamp);
+				return newest + this.config.window! + this.config.precision! <= now;
+			}
+			case Algorithm.TOKEN_BUCKET: {
+				// The bucket must be full again. A refill starts from zero tokens, even after rejected requests
+				const missing = this.config.max! - Math.max(entry.tokens!, 0);
+				const refills = Math.ceil(missing / this.config.refillRate!);
+				return entry.lastRefill! + refills * this.config.refillInterval! <= now;
+			}
+			default:
+				return entry.resetTime <= now;
 		}
 	}
 

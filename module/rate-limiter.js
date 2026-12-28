@@ -1,13 +1,13 @@
 // src/types.ts
 var Algorithm;
-((Algorithm2) => {
-  Algorithm2["FIXED_WINDOW"] = "FIXED_WINDOW";
-  Algorithm2["SLIDING_WINDOW"] = "SLIDING_WINDOW";
-  Algorithm2["TOKEN_BUCKET"] = "TOKEN_BUCKET";
+((Algorithm) => {
+  Algorithm["FIXED_WINDOW"] = "FIXED_WINDOW";
+  Algorithm["SLIDING_WINDOW"] = "SLIDING_WINDOW";
+  Algorithm["TOKEN_BUCKET"] = "TOKEN_BUCKET";
 })(Algorithm ||= {});
 
 // src/index.ts
-var DEFAULT_CONFIG = {
+const DEFAULT_CONFIG = {
   algorithm: "FIXED_WINDOW" /* FIXED_WINDOW */,
   window: 60000,
   max: 60,
@@ -36,9 +36,26 @@ class RateLimiter {
   cleanupExpiredEntries() {
     const now = Date.now();
     for (const [key, entry] of this.store.entries()) {
-      if (entry.resetTime <= now) {
+      if (this.isExpired(entry, now)) {
         this.store.delete(key);
       }
+    }
+  }
+  isExpired(entry, now) {
+    switch (this.config.algorithm) {
+      case "SLIDING_WINDOW" /* SLIDING_WINDOW */: {
+        let newest = -Infinity;
+        for (const timestamp of entry.buckets.keys())
+          newest = Math.max(newest, timestamp);
+        return newest + this.config.window + this.config.precision <= now;
+      }
+      case "TOKEN_BUCKET" /* TOKEN_BUCKET */: {
+        const missing = this.config.max - Math.max(entry.tokens, 0);
+        const refills = Math.ceil(missing / this.config.refillRate);
+        return entry.lastRefill + refills * this.config.refillInterval <= now;
+      }
+      default:
+        return entry.resetTime <= now;
     }
   }
   createNewEntry(now) {
@@ -232,6 +249,6 @@ class RateLimiter {
   }
 }
 export {
-  RateLimiter,
-  Algorithm
+  Algorithm,
+  RateLimiter
 };

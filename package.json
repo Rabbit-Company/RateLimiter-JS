@@ -1,6 +1,6 @@
 {
 	"name": "@rabbit-company/rate-limiter",
-	"version": "3.0.1",
+	"version": "3.0.2",
 	"description": "Simple rate limiter",
 	"main": "./module/rate-limiter.js",
 	"type": "module",
@@ -14,7 +14,8 @@
 	},
 	"files": [
 		"module/rate-limiter.js",
-		"module/rate-limiter.d.ts"
+		"module/rate-limiter.d.ts",
+		"module/types.d.ts"
 	],
 	"repository": {
 		"type": "git",
@@ -34,13 +35,10 @@
 		"security"
 	],
 	"devDependencies": {
-		"@rabbit-company/logger": "5.6.0",
+		"@hono/bun": "^1.0.3",
+		"@rabbit-company/logger": "5.6.1",
 		"@types/bun": "latest",
-		"bun-plugin-dts": "^0.3.0",
-		"hono": "^4.11.5"
-	},
-	"peerDependencies": {
-		"typescript": "^5.8.3"
+		"hono": "^5.0.6"
 	},
 	"dependencies": {}
 }

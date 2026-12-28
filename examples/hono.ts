@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { getConnInfo } from "hono/bun";
+import { getConnInfo } from "@hono/bun";
 import { RateLimiter } from "../src/index";
 import type { Context } from "hono";
 
@@ -30,7 +30,7 @@ app.use("*", async (c: Context, next) => {
 				error: "Too many requests",
 				retryAfter: `${Math.ceil((result.reset - Date.now()) / 1000)} seconds`,
 			},
-			429
+			429,
 		);
 	}
 

@@ -100,7 +100,7 @@ if (!status.limited) {
 
 ```js
 import { Hono } from "hono";
-import { getConnInfo } from "hono/bun";
+import { getConnInfo } from "@hono/bun";
 import { RateLimiter } from "@rabbit-company/rate-limiter";
 import type { Context } from "hono";
 

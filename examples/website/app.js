@@ -164,7 +164,7 @@ function resetAll() {
 			current: 0,
 			reset: Date.now() + parseInt(windowSizeInput.value),
 		},
-		timestamp
+		timestamp,
 	);
 
 	updateStatus(
@@ -176,7 +176,7 @@ function resetAll() {
 			current: 0,
 			reset: Date.now() + parseInt(windowSizeInput.value),
 		},
-		timestamp
+		timestamp,
 	);
 
 	updateStatus(
@@ -188,7 +188,7 @@ function resetAll() {
 			current: 0,
 			reset: Date.now() + parseInt(windowSizeInput.value),
 		},
-		timestamp
+		timestamp,
 	);
 }
 

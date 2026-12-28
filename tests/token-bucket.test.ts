@@ -280,4 +280,29 @@ describe("Token Bucket Algorithm", () => {
 			expect(result2.remaining).toBe(4); // Fresh bucket
 		});
 	});
+
+	describe("cleanup", () => {
+		test("should not refill a bucket before its tokens are back", async () => {
+			const limiter = new RateLimiter({ algorithm: Algorithm.TOKEN_BUCKET, max: 20, refillRate: 1, refillInterval: 100, cleanupInterval: 50 });
+			for (let i = 0; i < 30; i++) limiter.check("/api", "user1");
+
+			await new Promise((resolve) => setTimeout(resolve, 350));
+
+			let allowed = 0;
+			for (let i = 0; i < 30; i++) if (!limiter.check("/api", "user1").limited) allowed++;
+			expect(allowed).toBeGreaterThanOrEqual(3);
+			expect(allowed).toBeLessThan(10);
+			limiter.clear();
+		});
+
+		test("should remove buckets that are full again", async () => {
+			const limiter = new RateLimiter({ algorithm: Algorithm.TOKEN_BUCKET, max: 4, refillRate: 2, refillInterval: 50, cleanupInterval: 25 });
+			for (let i = 0; i < 10; i++) limiter.check("/api", "user1");
+			expect(limiter.getSize()).toBe(1);
+
+			await new Promise((resolve) => setTimeout(resolve, 250));
+			expect(limiter.getSize()).toBe(0);
+			limiter.clear();
+		});
+	});
 });
